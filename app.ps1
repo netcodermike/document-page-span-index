@@ -10,8 +10,13 @@ function Invoke-Analysis($data) {
         $sectionPages = [System.Collections.Generic.HashSet[int]]::new()
         foreach ($range in ($section.span -split ',')) {
             if ($range -notmatch '^\s*([0-9]+)(?:\s*-\s*([0-9]+))?\s*$') { throw "Invalid page range $range" }
-            $start = [int]$Matches[1]
-            $end = if ($Matches.ContainsKey(2)) { [int]$Matches[2] } else { $start }
+            $start = 0
+            $end = 0
+            if (![int]::TryParse($Matches[1], [ref]$start) -or
+                ($Matches.ContainsKey(2) -and ![int]::TryParse($Matches[2], [ref]$end))) {
+                throw 'Page range exceeds document bounds'
+            }
+            if (!$Matches.ContainsKey(2)) { $end = $start }
             if ($start -lt 1 -or $end -gt $data.pages -or $end -lt $start) { throw 'Page range exceeds document bounds' }
             for ($page = $start; $page -le $end; $page++) {
                 if (!$sectionPages.Add($page)) { continue }
@@ -21,16 +26,32 @@ function Invoke-Analysis($data) {
         }
     }
     $unassigned = [System.Collections.Generic.List[int]]::new()
+    $unassignedRanges = [System.Collections.Generic.List[object]]::new()
     $overlaps = [System.Collections.Generic.List[object]]::new()
+    $gapStart = 0
     for ($page = 1; $page -le $data.pages; $page++) {
-        if (!$index.ContainsKey($page)) { $unassigned.Add($page) }
-        elseif ($index[$page].Count -gt 1) { $overlaps.Add(@{page = $page; titles = $index[$page].ToArray()}) }
+        if (!$index.ContainsKey($page)) {
+            $unassigned.Add($page)
+            if (!$gapStart) { $gapStart = $page }
+            continue
+        }
+        if ($gapStart) {
+            $unassignedRanges.Add([ordered]@{ firstPage = $gapStart; lastPage = $page - 1 })
+            $gapStart = 0
+        }
+        if ($index[$page].Count -gt 1) { $overlaps.Add(@{page = $page; titles = $index[$page].ToArray()}) }
     }
-    @{ unassigned = $unassigned.ToArray(); overlaps = $overlaps.ToArray() }
+    if ($gapStart) {
+        $unassignedRanges.Add([ordered]@{ firstPage = $gapStart; lastPage = $data.pages })
+    }
+    [ordered]@{ unassigned = $unassigned.ToArray(); overlaps = $overlaps.ToArray()
+        unassignedRanges = $unassignedRanges.ToArray() }
 }
 
 try {
-    $payload = Get-Content -LiteralPath $InputPath -Raw | ConvertFrom-Json -AsHashtable
+    $jsonOptions = @{ AsHashtable = $true }
+    if ($PSVersionTable.PSVersion -ge [version]'7.5') { $jsonOptions.DateKind = 'String' }
+    $payload = Get-Content -LiteralPath $InputPath -Raw | ConvertFrom-Json @jsonOptions
     if ($payload -isnot [System.Collections.IDictionary]) { throw 'Input must be a JSON object' }
     Invoke-Analysis $payload | ConvertTo-Json -Depth 30 -Compress
 } catch {

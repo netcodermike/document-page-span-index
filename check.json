@@ -18,5 +18,90 @@
         ]
       }
     ]
-  }
+  },
+  "edge_cases": [
+    {
+      "input": {
+        "pages": 10,
+        "sections": [
+          {
+            "title": "2026-11-01T00:00:00Z",
+            "span": "3-4, 4, 8"
+          },
+          {
+            "title": "Appendix",
+            "span": "4, 8"
+          }
+        ]
+      },
+      "expected": {
+        "unassigned": [
+          1,
+          2,
+          5,
+          6,
+          7,
+          9,
+          10
+        ],
+        "overlaps": [
+          {
+            "page": 4,
+            "titles": [
+              "2026-11-01T00:00:00Z",
+              "Appendix"
+            ]
+          },
+          {
+            "page": 8,
+            "titles": [
+              "2026-11-01T00:00:00Z",
+              "Appendix"
+            ]
+          }
+        ],
+        "unassignedRanges": [
+          {
+            "firstPage": 1,
+            "lastPage": 2
+          },
+          {
+            "firstPage": 5,
+            "lastPage": 7
+          },
+          {
+            "firstPage": 9,
+            "lastPage": 10
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "pages": 2,
+        "sections": [
+          {
+            "title": "Main",
+            "span": "1-2"
+          }
+        ]
+      },
+      "expected": {
+        "unassignedRanges": [],
+        "overlaps": []
+      }
+    },
+    {
+      "input": {
+        "pages": 10,
+        "sections": [
+          {
+            "title": "Out of bounds",
+            "span": "1-5000000000"
+          }
+        ]
+      },
+      "error": "Page range exceeds document bounds"
+    }
+  ]
 }
