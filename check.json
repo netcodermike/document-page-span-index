@@ -102,6 +102,28 @@
         ]
       },
       "error": "Page range exceeds document bounds"
+    },
+    {
+      "input": [
+        {
+          "pages": 10,
+          "sections": [
+            {
+              "title": "Primer",
+              "span": "1-4"
+            },
+            {
+              "title": "Drills",
+              "span": "4-7, 9"
+            },
+            {
+              "title": "Notes",
+              "span": "10"
+            }
+          ]
+        }
+      ],
+      "error": "Input must be a JSON object"
     }
   ]
 }

@@ -49,7 +49,7 @@ function Invoke-Analysis($data) {
 }
 
 try {
-    $jsonOptions = @{ AsHashtable = $true }
+    $jsonOptions = @{ AsHashtable = $true; NoEnumerate = $true }
     if ($PSVersionTable.PSVersion -ge [version]'7.5') { $jsonOptions.DateKind = 'String' }
     $payload = Get-Content -LiteralPath $InputPath -Raw | ConvertFrom-Json @jsonOptions
     if ($payload -isnot [System.Collections.IDictionary]) { throw 'Input must be a JSON object' }
